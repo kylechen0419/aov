@@ -57,6 +57,10 @@ Run after the page-number check:
 Then view every flagged page yourself. Gray "問題研究" boxes, tables, diagrams and grey chapter-opener
 design pages are false alarms. Some books print page numbers at the bottom (`~ 12 ~`): crop the bottom band.
 Pages with no printed number (chapter openers) are not missing — the user confirmed.
+NOT reported (user decided): yellow strip only at the page edge/gutter where text is untouched; glare/reflection.
+Do report: covered/cut text, blur, yellowing or shadow over the text area, show-through, missing, repeats.
+Also flip through all pages as thumbnails (48 per sheet, ~166px wide) to catch covered corners the scripts miss.
+Always name pages as 第N張（p.X）.
 Reply format: one short list per book: 補拍 / 刪除 / 重拍 (with reason), then "看你決定" for borderline.
 
 ## Token budget (user's top priority)
