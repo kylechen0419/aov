@@ -46,6 +46,19 @@ Scripts are in `scripts/` next to this file. Work in the scratchpad.
    which image numbers to delete, which page numbers to rescan (with image number), optional soft pages. One line on
    what was normal (cover, chapter openers, blank pages). No tables of measurements, no long caveats.
 
+## What counts as a problem (user's standard — report ALL of these)
+
+Report every page with ANY of: text covered/cut off (e.g. a torn or folded corner hiding words), blur
+(p.383 of book 1 = rescan level), yellowing (even faint, incl. book-end ad pages and half-title), shadow,
+show-through of the reverse side, missing pages, repeats, or anything else that hurts reading.
+Run after the page-number check:
+- `python3 scripts/quality.py BOOKDIR` (BOOKDIR holds book/): flags 影 shadow, 色 tint/yellow, 透 show-through, 糊 blur.
+- `python3 scripts/cutoff.py BOOKDIR`: pages where text margins are notched (covered/cut text).
+Then view every flagged page yourself. Gray "問題研究" boxes, tables, diagrams and grey chapter-opener
+design pages are false alarms. Some books print page numbers at the bottom (`~ 12 ~`): crop the bottom band.
+Pages with no printed number (chapter openers) are not missing — the user confirmed.
+Reply format: one short list per book: 補拍 / 刪除 / 重拍 (with reason), then "看你決定" for borderline.
+
 ## Token budget (user's top priority)
 
 Use as few tokens as possible. Never view every page at full size. Only:
