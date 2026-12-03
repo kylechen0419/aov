@@ -378,8 +378,9 @@ function parseTx(t) {
   const raw = String(t || "").replace(/\r/g, "");
   let a = 0; const mm = raw.match(/(?:NT\$|NTD|TWD|\$|＄)\s*([\d,]+(?:\.\d+)?)/i) || raw.match(/([\d,]+\.\d{2})/) || raw.match(/([\d,]+)\s*元/);
   if (mm) a = parseFloat(mm[1].replace(/,/g, ""));
-  const lines = raw.split(/\n|，|,(?!\d{3})/).map(x => x.trim()).filter(Boolean);
-  const isAmt = x => /^(?:NT\$|NTD|TWD|\$|＄)?\s*[\d,]+(?:\.\d+)?\s*元?$/i.test(x), isDate = x => /\d{4}[年\/-]|\d{1,2}:\d{2}|上午|下午/.test(x);
+  const lines = raw.split(/\n|，|\s{2,}|,(?!\d{3})/).map(x => x.trim()).filter(Boolean);
+  const isAmt = x => /^(?:NT\$|NTD|TWD|\$|＄)?\s*[\d,]+(?:\.\d+)?\s*(?:元|TWD|NTD)?$/i.test(x), isDate = x => /\d{4}[年\/-]|\d{1,2}:\d{2}|上午|下午/.test(x);
+  if (!a) { const b = lines.find(isAmt); if (b) a = parseFloat(b.replace(/[^\d.]/g, "")) || 0; }
   const rest = lines.filter(x => !isAmt(x) && !isDate(x));
   const isCard = x => /卡|card|pass|一卡通|悠遊|銀行|bank|富邦|國泰|台新|中信|中國信託|玉山|聯邦|永豐|兆豐|第一|華南|彰銀|彰化|台茂|樂天|遠東|星展|滙豐|匯豐|渣打|凱基|元大|line ?pay|街口|全支付|全盈/i.test(x);
   const card = rest.find(isCard) || "";
@@ -575,16 +576,18 @@ function boot() {
     } catch (e) { setTimeout(() => toast("搬家連結壞掉了"), 400); }
     history.replaceState(null, "", location.pathname);
   }
-  const q = readParams();
+  const q = readParams(); let pend = null;
   if (q.has("t") || q.has("a")) {
     const a0 = parseFloat(String(q.get("a") || "").replace(/[^0-9.]/g, ""));
     const r = a0 > 0 ? { a: a0, m: q.get("m") || "", c: q.get("c") || "" } : parseTx(q.get("t") || "");
     history.replaceState(null, "", location.pathname);
     if (r.a > 0) { render(); autoLog({ a: Math.round(r.a), m: (r.m || "").trim(), c: (r.c || "").trim() }); }
-    else if ((q.get("t") || "").trim()) setTimeout(() => toast("讀不到金額：" + q.get("t").slice(0, 60)), 300);
+    else if ((q.get("t") || "").trim()) { pend = { m: (r.m || q.get("t")).trim().slice(0, 30), c: (r.c || "").trim(), raw: q.get("t").slice(0, 80) }; }
     else setTimeout(() => toast("✅ 捷徑接上了，付款時會自動記帳"), 300);
+    try { localStorage.setItem("spend.lastRaw", q.get("t") || ("a=" + q.get("a") + " m=" + (q.get("m") || ""))); } catch (e) {}
   }
   render();
+  if (pend) { openSheet(); $("kNote").value = pend.m; kC = guessCat(pend.m) || kC; kPicked = true; chips($("kc"), kC, c => { kC = c; kPicked = true; upd(); }); upd(); $("vd").textContent = "收到「" + pend.raw + "」，輸入金額"; }
   if (/^#?add$/.test(location.hash.replace(/^#/, "#")) || location.hash === "#add" || q.has("add")) { history.replaceState(null, "", location.pathname); openSheet(); }
 }
 boot();
