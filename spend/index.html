@@ -49,7 +49,17 @@ input{font:inherit;color:inherit}
 .ring .l{font-size:14px;color:var(--sub);font-weight:500}
 .ring .v{font-size:54px;font-weight:700;line-height:1.05;margin-top:2px}
 .ring .s{font-size:13px;color:var(--sub);margin-top:4px}
-.sum{margin-top:16px;font-size:14px;color:var(--sub);display:flex;align-items:center;gap:8px}
+.ring{isolation:isolate}
+.ring::before{content:"";position:absolute;inset:-34px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--lv) 24%,transparent),transparent);z-index:-1;transition:background .3s}
+.light{margin-top:18px;display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:99px;background:color-mix(in srgb,var(--lv) 15%,transparent);font-size:15px;max-width:100%}
+.light i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--lv);box-shadow:0 0 0 4px color-mix(in srgb,var(--lv) 28%,transparent)}
+.light b{color:var(--lv);font-weight:800}
+.light span{color:var(--ink);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:16px}
+.stc{background:var(--card);border-radius:14px;padding:10px 12px;text-align:left}
+.stc b{display:block;font-size:18px;font-weight:700;white-space:nowrap}
+.stc span{font-size:12px;color:var(--sub)}
+.stc.neg b{color:var(--bad)}
 .chip{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;color:var(--lv);background:color-mix(in srgb,var(--lv) 16%,transparent)}
 
 /* cards */
@@ -147,7 +157,7 @@ input{font:inherit;color:inherit}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 .done .mer{margin-top:22px;font-size:17px;color:var(--sub)}
 .done .dv{font-size:56px;font-weight:700;margin:2px 0}
-.done .left{font-size:18px;font-weight:600;margin-top:10px}
+.done .light{margin-top:20px}.done .stc{background:var(--card)}
 .done .left b{color:var(--lv)}
 .done .cp{justify-content:center;flex-wrap:wrap;margin:18px 0 0;overflow:visible}
 .done .dbt{display:flex;gap:10px;margin-top:26px;width:100%;max-width:340px}
@@ -184,7 +194,12 @@ input{font:inherit;color:inherit}
       <svg viewBox="0 0 232 232"><circle class="t" cx="116" cy="116" r="100"/><circle class="f" id="rf" cx="116" cy="116" r="100" stroke-dasharray="628.3" stroke-dashoffset="628.3"/></svg>
       <div class="c"><span class="l">今天還能花</span><span class="v num" id="today">$0</span><span class="s num" id="todayOf"></span></div>
     </div>
-    <div class="sum"><span class="chip" id="chip">正常</span><span id="sumTxt" class="num"></span></div>
+    <div class="light" id="light"><i></i><b id="lightT">綠燈</b><span id="lightM"></span></div>
+    <div class="stats">
+      <div class="stc"><b class="num" id="sToday">$0</b><span>今天花了</span></div>
+      <div class="stc"><b class="num" id="sMonth">$0</b><span>本月已花</span></div>
+      <div class="stc" id="sRemC"><b class="num" id="sRem">$0</b><span id="sRemL">本月還剩</span></div>
+    </div>
   </section>
 
   <section class="sec">
@@ -271,7 +286,12 @@ input{font:inherit;color:inherit}
   <div class="mer" id="dMer"></div>
   <div class="dv num" id="dAmt"></div>
   <div class="cp" id="dCats"></div>
-  <div class="left num" id="dLeft"></div>
+  <div class="light" id="lightD"><i></i><b id="lightTD">綠燈</b><span id="lightMD"></span></div>
+  <div class="stats" style="max-width:360px">
+    <div class="stc"><b class="num" id="sTodayD">$0</b><span>今天花了</span></div>
+    <div class="stc"><b class="num" id="sMonthD">$0</b><span>本月已花</span></div>
+    <div class="stc" id="sRemCD"><b class="num" id="sRemD">$0</b><span id="sRemLD">本月還剩</span></div>
+  </div>
   <div class="dbt"><button class="btn" id="dUndo">復原</button><button class="btn pri" id="dOk" style="background:var(--ink);color:var(--bg)">好</button></div>
 </div>
 
@@ -326,10 +346,12 @@ function stats() {
   return { month, spent, spentToday, saved, fixed, budget, usable, remain, dl, daily, todayLeft, week, usedPct, timePct };
 }
 function level(st) {
-  if (st.remain < 0) return ["bad", "超支"];
-  if (st.todayLeft < 0) return ["bad", "今天超過"];
-  if (st.usedPct > st.timePct + 12) return ["warn", "花太快"];
-  return ["good", "正常"];
+  const tmr = st.dl > 1 ? Math.max(0, st.remain) / (st.dl - 1) : 0;
+  if (st.remain < 0) return ["bad", "紅燈", `這個月超支 ${money(-st.remain)}`];
+  if (st.todayLeft < 0) return ["bad", "紅燈", `今天超過 ${money(-st.todayLeft)}，明天起每天 ${money(tmr)}`];
+  if (st.daily > 0 && st.spentToday >= st.daily * .7) return ["warn", "黃燈", `今天快用完，只剩 ${money(st.todayLeft)}`];
+  if (st.usedPct > st.timePct + 12) return ["warn", "黃燈", "這個月花太快，收一點"];
+  return ["good", "綠燈", st.spentToday ? `還可以，今天還能花 ${money(st.todayLeft)}` : "今天還沒花錢"];
 }
 function verdict(a, cat, st) {
   if (!(a > 0)) return ["", "想買什麼？輸入金額"];
@@ -359,8 +381,9 @@ function parseTx(t) {
   const lines = raw.split(/\n|，|,(?!\d{3})/).map(x => x.trim()).filter(Boolean);
   const isAmt = x => /^(?:NT\$|NTD|TWD|\$|＄)?\s*[\d,]+(?:\.\d+)?\s*元?$/i.test(x), isDate = x => /\d{4}[年\/-]|\d{1,2}:\d{2}|上午|下午/.test(x);
   const rest = lines.filter(x => !isAmt(x) && !isDate(x));
-  const card = rest.find(x => /卡|card|pass|一卡通|悠遊/i.test(x)) || "";
-  const m = (rest.find(x => x !== card) || "").replace(/(?:NT\$|\$|＄)\s*[\d,]+(?:\.\d+)?/g, "").trim();
+  const isCard = x => /卡|card|pass|一卡通|悠遊|銀行|bank|富邦|國泰|台新|中信|中國信託|玉山|聯邦|永豐|兆豐|第一|華南|彰銀|彰化|台茂|樂天|遠東|星展|滙豐|匯豐|渣打|凱基|元大|line ?pay|街口|全支付|全盈/i.test(x);
+  const card = rest.find(isCard) || "";
+  const m = (rest.find(x => !isCard(x)) || "").replace(/(?:NT\$|\$|＄)\s*[\d,]+(?:\.\d+)?/g, "").trim();
   return { a, m, c: card };
 }
 
@@ -371,15 +394,14 @@ function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.c
 function timeStr(ts) { const d = new Date(ts); return d.getHours().toString().padStart(2, "0") + ":" + d.getMinutes().toString().padStart(2, "0"); }
 
 function render() {
-  const st = stats(), [lv, chip] = level(st), now = new Date();
+  const st = stats(), [lv, lt, lm] = level(st), now = new Date();
   document.documentElement.style.setProperty("--lv", LV[lv]);
   $("mon").textContent = (now.getMonth() + 1) + " 月";
   $("today").textContent = money(Math.max(0, st.todayLeft));
   $("todayOf").textContent = st.todayLeft < 0 ? `超過 ${money(-st.todayLeft)}` : `/ ${money(st.daily)}`;
   const frac = st.daily > 0 ? Math.max(0, Math.min(1, st.todayLeft / st.daily)) : 0;
   $("rf").setAttribute("stroke-dashoffset", String(C * (1 - frac)));
-  $("chip").textContent = chip;
-  $("sumTxt").textContent = `本月剩 ${money(st.remain)} · ${st.dl} 天`;
+  fillLight(st, lt, lm, "");
 
   const ws = new Date(weekStart()); $("wkFrom").textContent = `${ws.getMonth() + 1}/${ws.getDate()} 起`;
   const wk = $("wk"); wk.replaceChildren();
@@ -397,6 +419,12 @@ function render() {
   if (!list.length) td.append(el("div", "empty", "今天還沒花錢"));
   list.forEach(s => td.append(rowFor(s)));
   if ($("pLog").classList.contains("open")) renderLog();
+}
+function fillLight(st, lt, lm, sfx) {
+  $("lightT" + sfx).textContent = lt; $("lightM" + sfx).textContent = lm;
+  $("sToday" + sfx).textContent = money(st.spentToday); $("sMonth" + sfx).textContent = money(st.spent);
+  $("sRem" + sfx).textContent = money(Math.abs(st.remain)); $("sRemL" + sfx).textContent = st.remain < 0 ? "本月超支" : "本月還剩";
+  $("sRemC" + sfx).classList.toggle("neg", st.remain < 0);
 }
 function rowFor(s) {
   const b = el("button", "row" + (s.type === "skipped" ? " sk" : ""));
@@ -518,11 +546,11 @@ function autoLog(p) {
 }
 function showDone(id) {
   const s = S.items.find(x => x.id === id); if (!s) return;
-  const st = stats(), [lv] = level(st);
+  const st = stats(), [lv, lt, lm] = level(st);
   document.documentElement.style.setProperty("--lv", LV[lv]);
   $("dMer").textContent = s.note; $("dAmt").textContent = money(s.amount);
   chips($("dCats"), s.cat, c => { s.cat = c; save(); render(); showDone(id); });
-  $("dLeft").innerHTML = st.todayLeft >= 0 ? `今天還能花 <b>${money(st.todayLeft)}</b>` : `今天超過 <b>${money(-st.todayLeft)}</b>`;
+  fillLight(st, lt, lm, "D");
   $("done").classList.add("open");
 }
 $("dOk").onclick = () => $("done").classList.remove("open");
