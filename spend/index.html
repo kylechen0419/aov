@@ -119,6 +119,11 @@ input{font:inherit;color:inherit}
 .grab{width:38px;height:5px;border-radius:3px;background:var(--faint);margin:0 auto 8px}
 .amt{text-align:center;font-size:58px;font-weight:700;line-height:1.1;padding:6px 0 2px}
 .amt.zero{color:var(--faint)}
+.nt{display:block;width:100%;border:0;outline:none;background:var(--fill);border-radius:12px;padding:11px 14px;font-size:16px;margin:2px 0 10px;color:var(--ink)}
+.nt::placeholder{color:var(--sub)}
+.as .ed{padding:6px 16px 0;display:grid;grid-template-columns:1fr 110px;gap:8px}
+.as .ed input{border:0;outline:none;background:var(--fill);border-radius:12px;padding:11px 12px;font-size:16px;color:var(--ink);min-width:0}
+.as .ed input.num{text-align:right}
 .vd{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;font-weight:600;color:var(--sub);padding:0 8px}
 .vd.good{color:var(--good)}.vd.warn{color:var(--warn)}.vd.bad{color:var(--bad)}
 .cp{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none;margin:0 -16px;padding-left:16px;padding-right:16px}
@@ -254,6 +259,7 @@ input{font:inherit;color:inherit}
   <div class="grab"></div>
   <div class="amt num zero" id="amt">$0</div>
   <div class="vd" id="vd">想買什麼？輸入金額</div>
+  <input class="nt" id="kNote" placeholder="買什麼？例如：康是美、午餐" autocomplete="off" enterkeyhint="done">
   <div class="cp" id="kc"></div>
   <div class="keys" id="keys"></div>
   <div class="acts2"><button class="btn" id="bSkip" disabled>不買</button><button class="btn pri" id="bBuy" disabled>記下</button></div>
@@ -272,7 +278,7 @@ input{font:inherit;color:inherit}
 <!-- 單筆操作 -->
 <div class="scrim scrim2" id="scrim2"></div>
 <div class="as" id="as">
-  <div class="card"><div class="hd" id="asHd"></div><div class="cp" id="asCats"></div><button class="del" id="asDel">刪除這筆</button></div>
+  <div class="card"><div class="hd" id="asHd">修改這筆</div><div class="ed"><input id="asNote" placeholder="買了什麼" autocomplete="off" enterkeyhint="done"><input id="asAmt" class="num" inputmode="numeric"></div><div class="cp" id="asCats"></div><button class="del" id="asDel">刪除這筆</button></div>
   <button class="cancel" id="asCancel">取消</button>
 </div>
 
@@ -457,9 +463,9 @@ $("bkCopy").onclick = () => copy(JSON.stringify(S), "已複製備份，貼到備
 $("bkPaste").onclick = () => { const t = prompt("貼上備份內容："); if (!t) return; try { const r = JSON.parse(t); if (!r.items) throw 0; S.cfg = Object.assign(structuredClone(DEF), r.cfg || {}); S.items = r.items; save(); render(); renderSet(); toast(`已還原 ${r.items.length} 筆`); } catch (e) { toast("這不是備份內容"); } };
 
 /* ---------- 記一筆 ---------- */
-let kA = "", kC = "外食";
+let kA = "", kC = "外食", kPicked = false;
 function chips(box, cur, on) { box.replaceChildren(); PICK.forEach(c => { const b = el("button", null, c); b.setAttribute("aria-pressed", String(c === cur)); b.onclick = () => { box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); on(c); }; box.append(b); }); }
-function openSheet() { kA = ""; chips($("kc"), kC, c => { kC = c; upd(); }); upd(); $("sheet").classList.add("open"); $("scrim").classList.add("open"); }
+function openSheet() { kA = ""; kPicked = false; $("kNote").value = ""; chips($("kc"), kC, c => { kC = c; kPicked = true; upd(); }); upd(); $("sheet").classList.add("open"); $("scrim").classList.add("open"); }
 function closeSheet() { $("sheet").classList.remove("open"); $("scrim").classList.remove("open"); }
 $("fab").onclick = openSheet; $("scrim").onclick = closeSheet;
 ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "⌫"].forEach(k => { const b = el("button", "num", k); b.onclick = () => { if (k === "⌫") kA = kA.slice(0, -1); else if (kA.length < 6 && !(kA === "" && k.startsWith("0"))) kA += k; upd(); }; $("keys").append(b); });
@@ -473,19 +479,24 @@ function upd() {
 }
 function add(rec) { rec.id = rec.id || uid(); rec.ts = rec.ts || Date.now(); S.items.push(rec); save(); render(); return rec.id; }
 function del(id) { S.items = S.items.filter(s => s.id !== id); save(); render(); }
-$("bBuy").onclick = () => { const a = +kA; if (!a) return; const id = add({ amount: a, cat: kC, note: "", type: "spent" }); closeSheet(); const st = stats(); toast(st.todayLeft >= 0 ? `記下 ${money(a)} · 今天還剩 ${money(st.todayLeft)}` : `記下 ${money(a)} · 今天超過 ${money(-st.todayLeft)}`, id); };
-$("bSkip").onclick = () => { const a = +kA; if (!a) return; const id = add({ amount: a, cat: kC, note: "", type: "skipped" }); closeSheet(); toast(`省下 ${money(a)} 👍`, id); };
+$("bBuy").onclick = () => { const a = +kA; if (!a) return; const id = add({ amount: a, cat: kC, note: $("kNote").value.trim(), type: "spent" }); closeSheet(); const st = stats(); toast(st.todayLeft >= 0 ? `記下 ${money(a)} · 今天還剩 ${money(st.todayLeft)}` : `記下 ${money(a)} · 今天超過 ${money(-st.todayLeft)}`, id); };
+$("bSkip").onclick = () => { const a = +kA; if (!a) return; const id = add({ amount: a, cat: kC, note: $("kNote").value.trim(), type: "skipped" }); closeSheet(); toast(`省下 ${money(a)} 👍`, id); };
 
+$("kNote").addEventListener("input", e => { if (kPicked) return; const g = guessCat(e.target.value); if (g !== "其他" && g !== kC) { kC = g; chips($("kc"), kC, c => { kC = c; kPicked = true; upd(); }); upd(); } });
+$("kNote").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
 /* ---------- 單筆操作 ---------- */
 let asId = null;
 function openAs(id) {
   const s = S.items.find(x => x.id === id); if (!s) return; asId = id;
-  $("asHd").textContent = `${s.note || s.cat} · ${money(s.amount)}`;
+  $("asNote").value = s.note || ""; $("asAmt").value = s.amount;
   $("asCats").style.display = s.type === "cashout" ? "none" : "";
   chips($("asCats"), s.cat, c => { s.cat = c; save(); render(); closeAs(); toast(`改成${c}`); });
   $("as").classList.add("open"); $("scrim2").classList.add("open");
 }
-function closeAs() { $("as").classList.remove("open"); $("scrim2").classList.remove("open"); }
+$("asNote").onchange = e => { const s = S.items.find(x => x.id === asId); if (s) { s.note = e.target.value.trim(); save(); render(); } };
+$("asAmt").onchange = e => { const s = S.items.find(x => x.id === asId); const v = Math.round(+String(e.target.value).replace(/[^\d.]/g, "")); if (s && v > 0) { s.amount = v; save(); render(); } };
+["asNote", "asAmt"].forEach(i => $(i).addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); }));
+function closeAs() { document.activeElement && document.activeElement.blur && document.activeElement.blur(); $("as").classList.remove("open"); $("scrim2").classList.remove("open"); }
 $("asCancel").onclick = closeAs; $("scrim2").onclick = closeAs;
 $("asDel").onclick = () => { const s = S.items.find(x => x.id === asId); if (!s) return closeAs(); const copyS = Object.assign({}, s); del(asId); closeAs(); toast("已刪除", null, () => { S.items.push(copyS); save(); render(); }); };
 
