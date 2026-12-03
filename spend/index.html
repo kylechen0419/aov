@@ -546,6 +546,7 @@ function boot() {
     else setTimeout(() => toast("✅ 捷徑接上了，付款時會自動記帳"), 300);
   }
   render();
+  if (/^#?add$/.test(location.hash.replace(/^#/, "#")) || location.hash === "#add" || q.has("add")) { history.replaceState(null, "", location.pathname); openSheet(); }
 }
 boot();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
