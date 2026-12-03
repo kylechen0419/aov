@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>該不該花</title>
 <meta name="robots" content="noindex">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="該不該花">
@@ -180,6 +179,15 @@ input{font:inherit;color:inherit}
 </style>
 </head>
 <body>
+<div id="sa" style="display:none;position:fixed;inset:0;z-index:99;background:var(--bg,#F2F2F7);padding:80px 28px;font-size:17px;line-height:1.6;color:var(--ink,#000)">
+<div style="font-size:28px;font-weight:700;margin-bottom:16px">這個圖示要換掉</div>
+<p>這個圖示的資料跟 Safari 分開，自動記帳看不到。</p>
+<ol style="padding-left:22px;margin:16px 0">
+<li>長按這個圖示 →「移除 App」→「從主畫面移除」</li>
+<li>用 Safari 打開<br><b>kylechen0419.github.io/aov/spend</b></li>
+<li>⋯ → 分享 → 加入主畫面 → 加入</li>
+</ol>
+</div>
 <div class="wrap" id="home">
   <div class="top">
     <h1 id="mon">12 月</h1>
@@ -590,6 +598,7 @@ function boot() {
   if (pend) { openSheet(); $("kNote").value = pend.m; kC = guessCat(pend.m) || kC; kPicked = true; chips($("kc"), kC, c => { kC = c; kPicked = true; upd(); }); upd(); $("vd").textContent = "收到「" + pend.raw + "」，輸入金額"; }
   if (/^#?add$/.test(location.hash.replace(/^#/, "#")) || location.hash === "#add" || q.has("add")) { history.replaceState(null, "", location.pathname); openSheet(); }
 }
+if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) $("sa").style.display = "block";
 boot();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
 setInterval(render, 60000);

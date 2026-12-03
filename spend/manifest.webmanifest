@@ -3,7 +3,7 @@
   "short_name": "該不該花",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "browser",
   "background_color": "#0B0B0D",
   "theme_color": "#0B0B0D",
   "icons": [
