@@ -87,6 +87,7 @@ input{font:inherit;color:inherit}
 .empty{padding:22px 16px;text-align:center;color:var(--sub);font-size:14.5px}
 
 /* fab */
+.fab2{position:fixed;left:calc(50% + 58px);bottom:calc(env(safe-area-inset-bottom) + 30px);width:52px;height:52px;border-radius:50%;background:var(--sheet);color:var(--ink);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:20;cursor:pointer}
 .fab{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);width:68px;height:68px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:20;transition:transform .15s}
 .fab:active{transform:translateX(-50%) scale(.92)}
 .fab svg{width:30px;height:30px}
@@ -130,6 +131,8 @@ input{font:inherit;color:inherit}
 .amt.zero{color:var(--faint)}
 .nt{display:block;width:100%;border:0;outline:none;background:var(--fill);border-radius:12px;padding:11px 14px;font-size:16px;margin:2px 0 10px;color:var(--ink)}
 .nt::placeholder{color:var(--sub)}
+.ntr{display:flex;gap:8px;align-items:flex-start}.ntr .nt{flex:1}
+.cam{flex:none;width:44px;height:44px;margin-top:2px;border-radius:12px;background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer}.cam.busy{opacity:.5;pointer-events:none}
 .as .ed{padding:6px 16px 0;display:grid;grid-template-columns:1fr 110px;gap:8px}
 .as .ed input{border:0;outline:none;background:var(--fill);border-radius:12px;padding:11px 12px;font-size:16px;color:var(--ink);min-width:0}
 .as .ed input.num{text-align:right}
@@ -221,6 +224,7 @@ input{font:inherit;color:inherit}
   </section>
 </div>
 
+<label class="fab2" for="camI" id="fab2" aria-label="拍照記帳"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg></label>
 <button class="fab" id="fab" aria-label="記一筆"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <!-- 紀錄 -->
@@ -283,7 +287,7 @@ input{font:inherit;color:inherit}
   <div class="expr" id="expr"></div>
   <div class="amt num zero" id="amt">$0</div>
   <div class="vd" id="vd">想買什麼？輸入金額</div>
-  <input class="nt" id="kNote" placeholder="買什麼？例如：康是美、午餐" autocomplete="off" enterkeyhint="done">
+  <div class="ntr"><input class="nt" id="kNote" placeholder="買什麼？例如：康是美、午餐" autocomplete="off" enterkeyhint="done"><label class="cam" id="camL" aria-label="拍照記帳"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="camI" accept="image/*" hidden></label></div>
   <div class="cp" id="kc"></div>
   <div class="keys" id="keys"></div>
   <div class="acts2"><button class="btn" id="bSkip" disabled>不買</button><button class="btn pri" id="bBuy" disabled>記下</button></div>
@@ -542,6 +546,38 @@ $("bSkip").onclick = () => { const a = kVal(); if (!a) return; const id = add({ 
 
 $("kNote").addEventListener("input", e => { if (kPicked) return; const g = guessCat(e.target.value); if (g !== "其他" && g !== kC) { kC = g; chips($("kc"), kC, c => { kC = c; kPicked = true; upd(); }); upd(); } });
 $("kNote").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+
+/* ---------- 拍照辨識（在手機上跑，不上傳照片） ---------- */
+let ocrP = null;
+function loadOcr() { return ocrP || (ocrP = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; sc.onload = ok; sc.onerror = () => { ocrP = null; no(); }; document.head.append(sc); })); }
+function readReceipt(text) {
+  const raw = text.replace(/[ \t]+/g, " "), lines = raw.split("\n").map(x => x.trim()).filter(Boolean);
+  const nums = x => (x.match(/\d[\d,]*(?:\.\d{1,2})?/g) || []).map(n => parseFloat(n.replace(/,/g, ""))).filter(n => n > 0 && n < 100000);
+  let a = 0;
+  const kw = /(合\s*計|總\s*計|總\s*額|總\s*金\s*額|實\s*付|應\s*付|付\s*款\s*金\s*額|消\s*費\s*金\s*額|金\s*額|total|amount)/i;
+  for (let i = 0; i < lines.length && !a; i++) if (kw.test(lines[i])) { const n = nums(lines[i].replace(kw, "")); if (n.length) a = Math.max(...n); else if (lines[i + 1]) { const m = nums(lines[i + 1]); if (m.length) a = m[0]; } }
+  if (!a) { const m = [...raw.matchAll(/(?:NT\s*\$|\$|＄|TWD)\s*([\d,]+(?:\.\d{1,2})?)/gi)].map(x => parseFloat(x[1].replace(/,/g, ""))); if (m.length) a = Math.max(...m); }
+  if (!a) { const m = [...raw.matchAll(/([\d,]+\.\d{2})(?!\d)/g)].map(x => parseFloat(x[1].replace(/,/g, ""))); if (m.length) a = Math.max(...m); }
+  if (!a) { const m = [...raw.matchAll(/([\d,]+)\s*元/g)].map(x => parseFloat(x[1].replace(/,/g, ""))); if (m.length) a = Math.max(...m); }
+  const skip = /發票|統一|編號|日期|時間|電話|地址|卡|銀行|金額|合計|總計|小計|付款|交易|收據|明細|序號|桌|訂單|稅|找零|現金|數量|單價|謝謝|歡迎|電子|載具|號碼|年|月|日/;
+  const cl = lines.map(x => x.replace(/(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])/g, "")).filter(x => !/中華電信|台灣大哥大|遠傳|亞太|台灣之星|\b[45]G\b|LTE|週[一二三四五六日]|通知|分鐘前|住家|你已經在這裡/.test(x));
+  const m = (cl.find(x => (x.match(/[\u4e00-\u9fff]/g) || []).length >= 2 && x.length <= 18 && !skip.test(x)) || "").replace(/[^\u4e00-\u9fffA-Za-z0-9 &.'-]/g, "").trim();
+  return { a: Math.round(a), m };
+}
+$("camI").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (!$("sheet").classList.contains("open")) openSheet();
+  $("camL").classList.add("busy"); $("vd").className = "vd"; $("vd").textContent = "辨識中…第一次會久一點";
+  try {
+    await loadOcr();
+    const { data } = await Tesseract.recognize(f, "chi_tra+eng");
+    const r = readReceipt(data.text || "");
+    if (r.m && !$("kNote").value) { $("kNote").value = r.m; const g = guessCat(r.m); if (g !== "其他" && !kPicked) { kC = g; chips($("kc"), kC, c => { kC = c; kPicked = true; upd(); }); } }
+    if (r.a) { kA = String(r.a); upd(); toast("看一下金額對不對，再按記下"); }
+    else { upd(); $("vd").textContent = "看不到金額，請自己輸入"; }
+  } catch (err) { upd(); $("vd").textContent = "辨識失敗，請自己輸入"; }
+  $("camL").classList.remove("busy");
+};
 /* ---------- 單筆操作 ---------- */
 let asId = null;
 function openAs(id) {
