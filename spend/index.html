@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>該不該花</title>
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
@@ -24,7 +24,9 @@
   --good:#32D74B;--warn:#FF9F0A;--bad:#FF453A;--accent:#32D74B;--sheet:#1C1C1E;--scrim:rgba(0,0,0,.6);
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink)}
+html,body{margin:0;background:var(--bg);color:var(--ink);touch-action:manipulation;-webkit-text-size-adjust:100%}
+*{touch-action:manipulation}
+input,select,textarea{font-size:16px}
 body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans TC",sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 110px)}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 input{font:inherit;color:inherit}
@@ -656,6 +658,7 @@ function boot() {
   if (/^#?add$/.test(location.hash.replace(/^#/, "#")) || location.hash === "#add" || q.has("add")) { history.replaceState(null, "", location.pathname); openSheet(); }
 }
 if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) $("sa").style.display = "block";
+["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 boot();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
 setInterval(render, 60000);
