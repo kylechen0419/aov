@@ -299,6 +299,7 @@ input{font:inherit;color:inherit}
 <div class="done" id="done">
   <div class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <div class="mer" id="dMer"></div>
+  <input class="nt" id="dNote" placeholder="在哪家店？（打了比較好查）" autocomplete="off" enterkeyhint="done" style="display:none;max-width:320px;text-align:center;margin:4px auto 8px">
   <div class="dv num" id="dAmt"></div>
   <div class="cp" id="dCats"></div>
   <div class="light" id="lightD"><i></i><b id="lightTD">綠燈</b><span id="lightMD"></span></div>
@@ -584,7 +585,7 @@ $("camI").onchange = async e => {
 let asId = null;
 function openAs(id) {
   const s = S.items.find(x => x.id === id); if (!s) return; asId = id;
-  $("asNote").value = s.note || ""; $("asAmt").value = s.amount;
+  $("asNote").value = s.note === "Apple Pay" ? "" : (s.note || ""); $("asAmt").value = s.amount; $("asHd").textContent = s.raw ? "捷徑收到：" + s.raw : "修改這筆";
   $("asCats").style.display = s.type === "cashout" ? "none" : "";
   chips($("asCats"), s.cat, c => { s.cat = c; save(); render(); closeAs(); toast(`改成${c}`); });
   $("as").classList.add("open"); $("scrim2").classList.add("open");
@@ -609,19 +610,23 @@ let lastAuto = null;
 function autoLog(p) {
   const note = p.m || "Apple Pay", now = Date.now();
   const dup = S.items.find(s => s.type === "spent" && Math.round(s.amount) === p.a && (s.note || "") === note && Math.abs(s.ts - now) < 30 * 60e3);
-  const id = dup ? dup.id : add({ amount: p.a, cat: guessCat(p.m), note, type: "spent", card: p.c || "", auto: true });
+  const id = dup ? dup.id : add({ amount: p.a, cat: guessCat(p.m), note, type: "spent", card: p.c || "", auto: true, raw: (p.raw || "").slice(0, 120) });
   lastAuto = id; showDone(id);
 }
 function showDone(id) {
   const s = S.items.find(x => x.id === id); if (!s) return;
   const st = stats(), [lv, lt, lm] = level(st);
   document.documentElement.style.setProperty("--lv", LV[lv]);
-  $("dMer").textContent = s.note; $("dAmt").textContent = money(s.amount);
+  const noM = !s.note || s.note === "Apple Pay";
+  $("dMer").textContent = noM ? "Apple Pay（銀行沒給店名）" : s.note; $("dAmt").textContent = money(s.amount);
+  $("dNote").style.display = noM ? "block" : "none"; $("dNote").value = ""; $("dNote").dataset.id = id;
   chips($("dCats"), s.cat, c => { s.cat = c; save(); render(); showDone(id); });
   fillLight(st, lt, lm, "D");
   $("done").classList.add("open");
 }
-$("dOk").onclick = () => $("done").classList.remove("open");
+$("dNote").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+$("dNote").onchange = e => { const s = S.items.find(x => x.id === e.target.dataset.id), v = e.target.value.trim(); if (!s || !v) return; s.note = v; const g = guessCat(v); if (g !== "其他") s.cat = g; save(); render(); chips($("dCats"), s.cat, c => { s.cat = c; save(); render(); }); $("dMer").textContent = v; e.target.style.display = "none"; };
+$("dOk").onclick = () => { $("dNote").blur(); $("done").classList.remove("open"); };
 $("dUndo").onclick = () => { if (lastAuto) del(lastAuto); lastAuto = null; $("done").classList.remove("open"); toast("已復原"); };
 
 function readParams() {
@@ -648,7 +653,7 @@ function boot() {
     const a0 = parseFloat(String(q.get("a") || "").replace(/[^0-9.]/g, ""));
     const r = a0 > 0 ? { a: a0, m: q.get("m") || "", c: q.get("c") || "" } : parseTx(q.get("t") || "");
     history.replaceState(null, "", location.pathname);
-    if (r.a > 0) { render(); autoLog({ a: Math.round(r.a), m: (r.m || "").trim(), c: (r.c || "").trim() }); }
+    if (r.a > 0) { render(); autoLog({ a: Math.round(r.a), m: (r.m || "").trim(), c: (r.c || "").trim(), raw: q.get("t") || "" }); }
     else if ((q.get("t") || "").trim()) { pend = { m: (r.m || q.get("t")).trim().slice(0, 30), c: (r.c || "").trim(), raw: q.get("t").slice(0, 80) }; }
     else setTimeout(() => toast("✅ 捷徑接上了，付款時會自動記帳"), 300);
     try { localStorage.setItem("spend.lastRaw", q.get("t") || ("a=" + q.get("a") + " m=" + (q.get("m") || ""))); } catch (e) {}
