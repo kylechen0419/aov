@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>記帳</title>
+<meta name="apple-mobile-web-app-title" content="記帳">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font:17px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;box-sizing:border-box;text-align:center}
+img{width:96px;height:96px;border-radius:22px;box-shadow:0 0 0 .5px rgba(255,255,255,.12)}
+a{display:inline-block;padding:14px 28px;border-radius:14px;background:linear-gradient(135deg,#f5e4b5,#d9b871 48%,#a47f3a);color:#000;font-weight:600;text-decoration:none}
+p{margin:0;color:rgba(235,235,245,.6);font-size:15px;max-width:22em}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon-180.png" alt="">
+  <p id="setup" hidden>現在點分享，選「加入主畫面」，把「以網頁 App 打開」關掉，再按「加入」。</p>
+  <p id="go">正在打開記帳…</p>
+  <a id="btn" href="https://claude.ai/artifact/N8iPG5SbGg3rkKXZyWHSrp">打開記帳</a>
+</main>
+<script>
+// A tiny launcher: it holds no spending data, only the link to the private 記帳 page.
+// Opened with ?setup it stays put (so it can be added to the home screen) and drops ?setup from the address;
+// opened any other way it goes straight to the 記帳 page.
+const T="https://claude.ai/artifact/N8iPG5SbGg3rkKXZyWHSrp";
+if(/[?&]setup\b/.test(location.search)){
+  document.getElementById("setup").hidden=false;
+  document.getElementById("go").hidden=true;
+  history.replaceState(null,"",location.pathname);
+}else{
+  location.replace(T);
+}
+</script>
+</body>
+</html>
