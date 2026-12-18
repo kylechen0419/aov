@@ -32,4 +32,4 @@ Before saying a book has not been scanned, check this list (titles from the user
 ## 其他已檢查
 
 - 下井隆史《労働基準法（第5版）》有斐閣
-- 労働法律旬報 2106～2113 號（2026 年 6 月下～10 月上）
+- 労働法律旬報 2105～2113、2115 號（2026 年 6 月上～10 月上、11 月上；2114 待上傳）
